@@ -60,6 +60,11 @@
       display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-bottom: 16px;
     }
     .card h2 { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #e2e8f0; }
+    .chart-legend { display:flex; flex-wrap:wrap; gap:14px; font-size:11.5px; color:#cbd5e1; margin:-4px 0 8px; }
+    .chart-legend span { display:inline-flex; align-items:center; gap:6px; }
+    .lg-line { width:18px; height:0; border-top:3px solid; }
+    .lg-dash { width:18px; height:0; border-top:3px dashed; }
+    .lg-box { width:11px; height:11px; border-radius:2px; }
     .svg-wrap { width: 100%; overflow: hidden; }
     svg { width: 100%; height: auto; display: block; }
 
@@ -144,17 +149,20 @@
   <div class="charts-grid">
     <div class="card">
       <h2>S-кривая общего прогресса СМР (%)</h2>
+      <div class="chart-legend"><span><span class="lg-line" style="border-color:#38bdf8"></span>План</span><span><span class="lg-line" style="border-color:#10b981"></span>Факт</span><span><span class="lg-dash" style="border-color:#f59e0b"></span>Прогноз</span></div>
       <div class="svg-wrap" id="sCurveWrap"></div>
     </div>
     <div class="card">
       <h2>Динамика прироста по месяцам: факт и прогноз с учётом факта (%)</h2>
+      <div class="chart-legend"><span><span class="lg-box" style="background:#38bdf8"></span>План</span><span><span class="lg-box" style="background:#10b981"></span>Факт</span><span><span class="lg-box" style="background:#f59e0b"></span>Прогноз</span></div>
       <div class="svg-wrap" id="monthlyChartWrap"></div>
     </div>
   </div>
 
   <div class="card" style="margin-bottom:16px">
     <h2>Мобилизация прямого персонала Пондеры (факт с 45 КН и прогноз, чел.)</h2>
-    <div class="svg-wrap" id="mobChartWrap"></div>
+    <div class="chart-legend"><span><span class="lg-line" style="border-color:#38bdf8"></span>План</span><span><span class="lg-box" style="background:#10b981"></span>Факт</span><span><span class="lg-box" style="background:#f59e0b"></span>Прогноз Пондеры</span></div>
+      <div class="svg-wrap" id="mobChartWrap"></div>
     <div class="crew-grid" id="crewGrid"></div>
   </div>
 
