@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сводный дашборд СМР — 49 КН (06.12.2026)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --plan: #38bdf8;
+      --fact: #10b981;
+      --forecast: #f59e0b;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      line-height: 1.4;
+    }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--card-border);
+    }
+    header h1 { font-size: 19px; font-weight: 700; }
+    header .sub { font-size: 12px; color: var(--muted); }
+    .legend-pills { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; background: var(--card); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--card-border); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 12px; margin-bottom: 16px;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 12px; padding: 14px;
+    }
+    .kpi-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px; }
+    .kpi-val { font-size: 26px; font-weight: 800; margin-bottom: 4px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); }
+    .badge-neg { color: #f87171; font-weight: 600; }
+    .badge-pos { color: #34d399; font-weight: 600; }
+
+    .downtime-card {
+      border-left: 4px solid var(--danger);
+      background: linear-gradient(135deg, rgba(239,68,68,0.12), rgba(30,41,59,0.95));
+    }
+    .dt-split {
+      display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.08);
+      font-size: 11.5px;
+    }
+
+    .charts-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-bottom: 16px;
+    }
+    .card h2 { font-size: 14px; font-weight: 700; margin-bottom: 10px; color: #e2e8f0; }
+    .svg-wrap { width: 100%; overflow: hidden; }
+    svg { width: 100%; height: auto; display: block; }
+
+    .crew-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-top: 12px;
+    }
+    .crew-item {
+      background: rgba(15, 23, 42, 0.65); border: 1px solid var(--card-border); border-radius: 8px; padding: 10px;
+    }
+    .crew-name { font-size: 11px; color: var(--muted); margin-bottom: 4px; min-height: 28px; }
+    .crew-num { font-size: 17px; font-weight: 700; color: var(--fact); }
+    .crew-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .table-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px;
+    }
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn {
+      background: #0f172a; color: var(--muted); border: 1px solid var(--card-border);
+      padding: 5px 10px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    }
+    .btn.active { background: var(--plan); color: #0f172a; font-weight: 700; border-color: var(--plan); }
+    .scroll-hint { font-size: 11px; color: var(--muted); margin-bottom: 6px; }
+    .table-wrap {
+      width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--card-border); border-radius: 8px;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 740px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--card-border); text-align: right; white-space: nowrap; }
+    th { background: #0f172a; color: var(--muted); font-weight: 600; font-size: 11px; }
+    th:first-child, td:first-child {
+      position: sticky; left: 0; z-index: 2; text-align: left; background: #162032;
+      max-width: 150px; min-width: 138px; white-space: normal; word-wrap: break-word;
+      border-right: 1px solid var(--card-border);
+    }
+    th:first-child { background: #0b1120; z-index: 3; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Сводный дашборд СМР — 49 КН (06.12.2026)</h1>
+      <div class="sub">Прогресс выполнения, простои, мобилизация Пондеры и КФО</div>
+    </div>
+    <div class="legend-pills">
+      <span class="pill"><span class="dot" style="background:var(--plan)"></span>План</span>
+      <span class="pill"><span class="dot" style="background:var(--fact)"></span>Факт (до 49 КН)</span>
+      <span class="pill"><span class="dot" style="background:var(--forecast)"></span>Прогноз (дек–мар)</span>
+    </div>
+  </header>
+
+  <div class="kpi-grid">
+    <div class="card">
+      <div class="kpi-title">Прогресс СМР на сегодня (49 КН)</div>
+      <div class="kpi-val" style="color:var(--fact)">68,30%</div>
+      <div class="kpi-sub">
+        План: <b>74,76%</b> · Откл.: <span class="badge-neg">-6,46%</span><br>
+        Шаг за неделю: <span class="badge-pos">+0,48%</span> (план +2,16%)
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="kpi-title">Фактическая мобилизация Пондеры</div>
+      <div class="kpi-val" style="color:var(--fact)">1072 <span style="font-size:14px;font-weight:500">чел.</span></div>
+      <div class="kpi-sub">
+        План: <b>656 чел.</b> (<span class="badge-pos">+416 чел.</span>)<br>
+        Прирост за 49 КН: <span class="badge-pos">+142 чел.</span> (было 930 чел.)
+      </div>
+    </div>
+
+    <div class="card downtime-card">
+      <div class="kpi-title">Влияние простоев на прогресс СМР</div>
+      <div class="kpi-val" style="color:#f87171">-4,59% <span style="font-size:13px;font-weight:600;color:#cbd5e1">всего (194 251 чел.-ч)</span></div>
+      <div class="kpi-sub">На текущей 49 КН: <span class="badge-neg">-0,10%</span></div>
+      <div class="dt-split">
+        <div>🛡️ <b>Фактор БПЛА:</b> <span style="color:#fbbf24;font-weight:600">-3,14% всего · -0,06% за 49 кн</span></div>
+        <div>🔥 <b>Останов работ от производства:</b> <span style="color:#f87171;font-weight:600">-1,44% всего · -0,04% за 49 кн (запрет огневых из-за выброса полимерного порошка на площадку)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="card">
+      <h2>S-кривая общего прогресса СМР (%)</h2>
+      <div class="svg-wrap" id="sCurveWrap"></div>
+    </div>
+    <div class="card">
+      <h2>Динамика прироста по месяцам: факт и прогноз с учётом факта (%)</h2>
+      <div class="svg-wrap" id="monthlyChartWrap"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:16px">
+    <h2>Мобилизация прямого персонала Пондеры (факт с 47 КН и прогноз, чел.)</h2>
+    <div class="svg-wrap" id="mobChartWrap"></div>
+    <div class="crew-grid" id="crewGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="table-header">
+      <h2 style="margin:0">Ключевые физические объемы (КФО)</h2>
+      <div class="filters">
+        <button class="btn active" onclick="filterKfo('all', this)">Все (13)</button>
+        <button class="btn" onclick="filterKfo('lag', this)">Отстают</button>
+        <button class="btn" onclick="filterKfo('lead', this)">Опережают</button>
+      </div>
+    </div>
+    <div class="scroll-hint">↔ Сдвигайте таблицу влево для просмотра недельной динамики (названия закреплены)</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Наименование работ</th>
+            <th>Всего проект</th>
+            <th>План (49 КН)</th>
+            <th>Факт (49 КН)</th>
+            <th>Дельта всего</th>
+            <th>План за нед.</th>
+            <th>Факт за нед.</th>
+            <th>Дельта нед.</th>
+          </tr>
+        </thead>
+        <tbody id="kfoBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 1. Встроенный SVG: S-кривая прогресса (Окт 26 -> 48 КН -> 49 КН -> Дек 26 -> Янв 27 -> Фев 27 -> Мар 27)
+  (function renderSCurve() {
+    const labels = ['Окт 26', '48 КН', '49 КН', 'Дек 26', 'Янв 27', 'Фев 27', 'Мар 27'];
+    const plan = [67.39, 72.60, 74.76, 83.10, 85.90, 87.80, 92.32];
+    const fact = [57.42, 67.82, 68.30, null, null, null, null];
+    const forecast = [null, null, 68.30, 79.84, 85.94, 89.94, 93.94];
+
+    const W = 560, H = 265, padL = 42, padR = 24, padT = 28, padB = 34;
+    const minY = 52, maxY = 95;
+    const xStep = (W - padL - padR) / (labels.length - 1);
+    const getX = i => padL + i * xStep;
+    const getY = v => padT + (maxY - v) / (maxY - minY) * (H - padT - padB);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+    for (let y = 55; y <= 95; y += 10) {
+      const py = getY(y);
+      svg += `<line x1="${padL}" y1="${py}" x2="${W - padR}" y2="${py}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>`;
+      svg += `<text x="${padL - 6}" y="${py + 4}" fill="#94a3b8" font-size="10" text-anchor="end">${y}%</text>`;
+    }
+
+    const planPts = plan.map((v, i) => `${getX(i)},${getY(v)}`).join(' ');
+    svg += `<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${planPts}"/>`;
+
+    const factPts = fact.map((v, i) => v !== null ? `${getX(i)},${getY(v)}` : null).filter(Boolean).join(' ');
+    svg += `<polyline fill="none" stroke="#10b981" stroke-width="3" points="${factPts}"/>`;
+
+    const forePts = forecast.map((v, i) => v !== null ? `${getX(i)},${getY(v)}` : null).filter(Boolean).join(' ');
+    svg += `<polyline fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="6,4" points="${forePts}"/>`;
+
+    labels.forEach((lbl, i) => {
+      const x = getX(i);
+      svg += `<text x="${x}" y="${H - 10}" fill="#94a3b8" font-size="10.5" text-anchor="middle">${lbl}</text>`;
+
+      const py = getY(plan[i]);
+      svg += `<circle cx="${x}" cy="${py}" r="3.8" fill="#38bdf8"/>`;
+      svg += `<rect x="${x - 21}" y="${py - 20}" width="42" height="14" rx="3" fill="rgba(15,23,42,0.88)" stroke="rgba(56,189,248,0.4)" stroke-width="0.7"/>`;
+      svg += `<text x="${x}" y="${py - 10}" fill="#7dd3fc" font-size="9.5" font-weight="700" text-anchor="middle">${plan[i].toFixed(2).replace('.', ',')}%</text>`;
+
+      if (fact[i] !== null) {
+        const fy = getY(fact[i]);
+        svg += `<circle cx="${x}" cy="${fy}" r="4.5" fill="#10b981"/>`;
+        svg += `<text x="${x}" y="${fy + 15}" fill="#34d399" font-size="10" font-weight="700" text-anchor="middle">${fact[i].toFixed(2).replace('.', ',')}%</text>`;
+      }
+      if (forecast[i] !== null && i > 2) {
+        const fry = getY(forecast[i]);
+        svg += `<circle cx="${x}" cy="${fry}" r="4.2" fill="#f59e0b"/>`;
+        svg += `<text x="${x}" y="${fry + 15}" fill="#fbbf24" font-size="10" font-weight="700" text-anchor="middle">${forecast[i].toFixed(2).replace('.', ',')}%</text>`;
+      }
+    });
+
+    svg += `</svg>`;
+    document.getElementById('sCurveWrap').innerHTML = svg;
+  })();
+
+  // 2. Встроенный SVG: Динамика прироста по месяцам (факт и прогноз с учётом факта)
+  (function renderMonthlyChart() {
+    const months = ['Ноябрь', 'Декабрь', 'Январь', 'Февраль', 'Март'];
+    const plan = [5.21, 10.50, 2.80, 1.90, 4.52];
+    const fact = [10.40, 0.48, null, null, null];
+    const forecast = [null, 12.02, 6.10, 4.00, 4.00];
+
+    const W = 560, H = 265, padL = 38, padR = 16, padT = 26, padB = 34;
+    const maxY = 13.5;
+    const groupW = (W - padL - padR) / months.length;
+    const getY = v => padT + (maxY - v) / maxY * (H - padT - padB);
+    const baseY = getY(0);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+    for (let y = 0; y <= 12; y += 3) {
+      const py = getY(y);
+      svg += `<line x1="${padL}" y1="${py}" x2="${W - padR}" y2="${py}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>`;
+      svg += `<text x="${padL - 5}" y="${py + 4}" fill="#94a3b8" font-size="10" text-anchor="end">+${y}%</text>`;
+    }
+
+    months.forEach((m, i) => {
+      const cx = padL + i * groupW + groupW / 2;
+      svg += `<text x="${cx}" y="${H - 10}" fill="#94a3b8" font-size="11" text-anchor="middle">${m}</text>`;
+
+      const bars = [];
+      bars.push({ val: plan[i], color: '#38bdf8', txtColor: '#7dd3fc' });
+      if (fact[i] !== null) bars.push({ val: fact[i], color: '#10b981', txtColor: '#34d399' });
+      if (forecast[i] !== null) bars.push({ val: forecast[i], color: '#f59e0b', txtColor: '#fbbf24' });
+
+      const bw = bars.length === 3 ? 22 : 28;
+      const gap = 4;
+      const totalW = bars.length * bw + (bars.length - 1) * gap;
+      let startX = cx - totalW / 2;
+
+      bars.forEach(b => {
+        const by = getY(b.val);
+        const bh = baseY - by;
+        svg += `<rect x="${startX}" y="${by}" width="${bw}" height="${bh}" rx="3" fill="${b.color}"/>`;
+        svg += `<text x="${startX + bw / 2}" y="${by - 5}" fill="${b.txtColor}" font-size="9.5" font-weight="700" text-anchor="middle">+${b.val.toFixed(2).replace('.', ',')}%</text>`;
+        startX += bw + gap;
+      });
+    });
+
+    svg += `</svg>`;
+    document.getElementById('monthlyChartWrap').innerHTML = svg;
+  })();
+
+  // 3. Встроенный SVG: Мобилизация прямого персонала Пондеры (47 КН .. Март 27)
+  (function renderMobChart() {
+    const labels = ['47 КН', '48 КН', '49 КН', 'Дек 26', 'Янв 27', 'Фев 27', 'Мар 27'];
+    const plan = [731, 731, 656, 784, 395, 395, 395];
+    const fact = [901, 930, 1072, null, null, null, null];
+    const prog = [null, null, null, 1035, 846, 632, 632];
+
+    const W = 960, H = 240, padL = 48, padR = 24, padT = 26, padB = 32;
+    const maxY = 1200;
+    const step = (W - padL - padR) / labels.length;
+    const getY = v => padT + (maxY - v) / maxY * (H - padT - padB);
+    const baseY = getY(0);
+
+    let svg = `<svg viewBox="0 0 ${W} ${H}">`;
+    for (let y = 0; y <= 1200; y += 300) {
+      const py = getY(y);
+      svg += `<line x1="${padL}" y1="${py}" x2="${W - padR}" y2="${py}" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>`;
+      svg += `<text x="${padL - 8}" y="${py + 4}" fill="#94a3b8" font-size="11" text-anchor="end">${y}</text>`;
+    }
+
+    const planPts = labels.map((_, i) => `${padL + i * step + step / 2},${getY(plan[i])}`).join(' ');
+
+    labels.forEach((lbl, i) => {
+      const cx = padL + i * step + step / 2;
+      svg += `<text x="${cx}" y="${H - 8}" fill="#94a3b8" font-size="11.5" text-anchor="middle">${lbl}</text>`;
+
+      const val = fact[i] !== null ? fact[i] : prog[i];
+      const isFact = fact[i] !== null;
+      const color = isFact ? '#10b981' : '#f59e0b';
+      const txtColor = isFact ? '#34d399' : '#fbbf24';
+      const by = getY(val);
+      const bw = 42;
+      svg += `<rect x="${cx - bw / 2}" y="${by}" width="${bw}" height="${baseY - by}" rx="4" fill="${color}"/>`;
+      svg += `<text x="${cx}" y="${by - 6}" fill="${txtColor}" font-size="11.5" font-weight="700" text-anchor="middle">${val}</text>`;
+    });
+
+    svg += `<polyline fill="none" stroke="#38bdf8" stroke-width="2.5" points="${planPts}"/>`;
+    labels.forEach((_, i) => {
+      const cx = padL + i * step + step / 2;
+      const py = getY(plan[i]);
+      svg += `<circle cx="${cx}" cy="${py}" r="4" fill="#38bdf8"/>`;
+      svg += `<text x="${cx}" y="${py + 15}" fill="#7dd3fc" font-size="10" font-weight="600" text-anchor="middle">${plan[i]}</text>`;
+    });
+
+    svg += `</svg>`;
+    document.getElementById('mobChartWrap').innerHTML = svg;
+  })();
+
+  // Карточки 6 основных производственных бригад Пондеры
+  const crews = [
+    { name: 'Трубопроводы (монтаж, сдача, исп.)', fact: 493, diff: '+75', prog: '511 чел.' },
+    { name: 'КНС и кабель (ЭОМ и КИПиА)', fact: 176, diff: '+28', prog: '257 чел.' },
+    { name: 'Сварка ТТП (DI)', fact: 100, diff: '0', prog: '100 чел.' },
+    { name: 'Металлоконструкции', fact: 82, diff: '-1', prog: '83 чел.' },
+    { name: 'Техн. оборудование', fact: 14, diff: '0', prog: '21 чел.' },
+    { name: 'Изоляция', fact: 0, diff: '0', prog: '24–25 чел.' }
+  ];
+  document.getElementById('crewGrid').innerHTML = crews.map(c => `
+    <div class="crew-item">
+      <div class="crew-name">${c.name}</div>
+      <div class="crew-num">${c.fact} чел. <span style="font-size:11px;color:${c.diff.startsWith('+') ? '#34d399' : '#94a3b8'}">(${c.diff})</span></div>
+      <div class="crew-meta">Прогноз Пондеры: <b style="color:#fbbf24">${c.prog}</b></div>
+    </div>
+  `).join('');
+
+  // Таблица КФО (врезки и технологический трубопровод объединены в DI)
+  const kfoData = [
+    { name: 'Металлоконструкции, т', total: '1 180,2', plan: '1 167,0', fact: '1 163,5', dTot: -3.5, wPlan: '4,04', wFact: '0,00', dWeek: -4.04 },
+    { name: 'Техн. оборудование, т', total: '989,0', plan: '963,9', fact: '947,1', dTot: -16.8, wPlan: '27,92', wFact: '0,00', dWeek: -27.92 },
+    { name: 'Техн. трубопроводы (вкл. врезки), DI', total: '99 896', plan: '84 661', fact: '86 080', dTot: 1418.7, wPlan: '1 083,8', wFact: '0,0', dWeek: -1083.78 },
+    { name: 'Техн. трубопроводы, м', total: '33 310', plan: '25 395', fact: '25 543', dTot: 148.5, wPlan: '1 450,2', wFact: '1 578,7', dWeek: 128.48 },
+    { name: 'Сдача ТТП на конструктив, м', total: '33 310', plan: '20 241', fact: '12 386', dTot: -7854.6, wPlan: '1 896,8', wFact: '3 930,8', dWeek: 2033.95 },
+    { name: 'Испытания ТТП, м', total: '33 310', plan: '18 661', fact: '5 360', dTot: -13300.4, wPlan: '1 851,5', wFact: '3 468,6', dWeek: 1617.07 },
+    { name: 'Обратная сборка ТТП, м', total: '33 310', plan: '16 161', fact: '0', dTot: -16161.5, wPlan: '1 798,5', wFact: '0,0', dWeek: -1798.45 },
+    { name: 'АКЗ трубопроводов, м²', total: '11 245', plan: '4 744', fact: '10 747', dTot: 6003.2, wPlan: '1 331,9', wFact: '0,0', dWeek: -1331.89 },
+    { name: 'АКЗ металлоконструкций, м²', total: '8 010', plan: '2 150', fact: '5 926', dTot: 3776.7, wPlan: '31,7', wFact: '0,0', dWeek: -31.74 },
+    { name: 'Изоляция, м²', total: '14 365', plan: '1 860', fact: '566', dTot: -1294.1, wPlan: '90,8', wFact: '0,0', dWeek: -90.75 },
+    { name: 'Кабеленесущие конструкции, м', total: '34 378', plan: '30 230', fact: '14 115', dTot: -16114.5, wPlan: '626,6', wFact: '668,0', dWeek: 41.35 },
+    { name: 'Кабель силовой, м', total: '130 035', plan: '97 258', fact: '30 544', dTot: -66714.0, wPlan: '4 021,6', wFact: '2 995,0', dWeek: -1026.57 },
+    { name: 'Кабель КИПиА, м', total: '396 684', plan: '230 396', fact: '153 634', dTot: -76761.6, wPlan: '12 669,7', wFact: '12 564,0', dWeek: -105.72 }
+  ];
+
+  function fmtDelta(v) {
+    const s = v > 0 ? '+' + v.toLocaleString('ru-RU') : v.toLocaleString('ru-RU');
+    const cls = v > 0 ? 'badge-pos' : (v < 0 ? 'badge-neg' : '');
+    return `<span class="${cls}">${s}</span>`;
+  }
+
+  function renderKfo(mode) {
+    const filtered = kfoData.filter(r => mode === 'all' ? true : (mode === 'lag' ? r.dTot < 0 : r.dTot > 0));
+    document.getElementById('kfoBody').innerHTML = filtered.map(r => `
+      <tr>
+        <td><b>${r.name}</b></td>
+        <td>${r.total}</td>
+        <td>${r.plan}</td>
+        <td><b>${r.fact}</b></td>
+        <td>${fmtDelta(r.dTot)}</td>
+        <td>${r.wPlan}</td>
+        <td><b>${r.wFact}</b></td>
+        <td>${fmtDelta(r.dWeek)}</td>
+      </tr>
+    `).join('');
+  }
+  function filterKfo(mode, btn) {
+    document.querySelectorAll('.filters .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderKfo(mode);
+  }
+  renderKfo('all');
+</script>
+</body>
+</html>
